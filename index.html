@@ -665,10 +665,10 @@ async function testMySubscription() {
 
     const result = await response.json();
 
-    console.log("契約情報テスト結果:", result);
+    alert("契約情報テスト結果:\n" + JSON.stringify(result, null, 2));
 
   } catch (error) {
-    console.error("契約情報テストエラー:", error);
+    alert("契約情報テストエラー:\n" + error.message);
   }
 }    
 // 現在来場中の公開わんちゃん一覧を取得
