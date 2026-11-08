@@ -667,10 +667,35 @@ async function refreshPublicDogs() {
     const result = await response.json();
 
     if (!result.success) {
-      throw new Error(result.message);
-    }
+  throw new Error(result.message);
+}
 
-    dogsList.innerHTML = "";
+// 自分のお気に入り一覧を取得
+let favoriteDogIds = [];
+
+try {
+  const favoriteResponse = await fetch("https://script.google.com/macros/s/AKfycbyOFcFofGr7TvXj9irk1kq7ME6qefRZb60xMT5d7afXvSqpvmvDZ1iTOb-qZB3UpKWJ/exec", {
+    method: "POST",
+    headers: {
+      "Content-Type": "text/plain;charset=utf-8"
+    },
+    body: JSON.stringify({
+      action: "getMyFavorites",
+      accessToken: liff.getAccessToken()
+    })
+  });
+
+  const favoriteResult = await favoriteResponse.json();
+
+  if (favoriteResult.success) {
+    favoriteDogIds = favoriteResult.favorites || [];
+  }
+
+} catch (error) {
+  console.error("お気に入り取得エラー:", error);
+}
+
+dogsList.innerHTML = "";
 
     if (result.dogs.length === 0) {
       dogsList.textContent = "現在、公開中の来場わんちゃんはいません。";
@@ -735,8 +760,61 @@ async function refreshPublicDogs() {
       arrow.style.color = "#888";
 
       dogRow.appendChild(photo);
-      dogRow.appendChild(dogInfo);
-      dogRow.appendChild(arrow);
+dogRow.appendChild(dogInfo);
+
+// お気に入りボタン
+const favoriteButton = document.createElement("button");
+
+const isFavorite = favoriteDogIds.includes(String(dog.dogId));
+
+favoriteButton.textContent = isFavorite ? "❤️" : "♡";
+favoriteButton.style.fontSize = "28px";
+favoriteButton.style.border = "none";
+favoriteButton.style.background = "transparent";
+favoriteButton.style.cursor = "pointer";
+favoriteButton.style.padding = "5px";
+
+favoriteButton.addEventListener("click", async function(event) {
+  event.stopPropagation();
+
+  const newFavoriteStatus = !favoriteDogIds.includes(String(dog.dogId));
+
+  try {
+    const favoriteResponse = await fetch("https://script.google.com/macros/s/AKfycbyOFcFofGr7TvXj9irk1kq7ME6qefRZb60xMT5d7afXvSqpvmvDZ1iTOb-qZB3UpKWJ/exec", {
+      method: "POST",
+      headers: {
+        "Content-Type": "text/plain;charset=utf-8"
+      },
+      body: JSON.stringify({
+        action: "setFavorite",
+        dogId: dog.dogId,
+        isFavorite: newFavoriteStatus,
+        accessToken: liff.getAccessToken()
+      })
+    });
+
+    const favoriteResult = await favoriteResponse.json();
+
+    if (!favoriteResult.success) {
+      throw new Error(favoriteResult.message);
+    }
+
+    if (newFavoriteStatus) {
+      favoriteDogIds.push(String(dog.dogId));
+    } else {
+      favoriteDogIds = favoriteDogIds.filter(id => id !== String(dog.dogId));
+    }
+
+    favoriteButton.textContent = newFavoriteStatus ? "❤️" : "♡";
+
+  } catch (error) {
+    console.error("お気に入り登録エラー:", error);
+    alert("お気に入りの変更ができませんでした。");
+  }
+});
+
+dogRow.appendChild(favoriteButton);
+dogRow.appendChild(arrow);
 
       // 詳細プロフィール（最初は非表示）
       const detail = document.createElement("div");
