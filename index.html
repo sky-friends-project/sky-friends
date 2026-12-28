@@ -989,5 +989,27 @@ setInterval(function() {
     refreshPublicDogs();
   }
 }, 30000);
+// Squareカード入力フォームの初期化
+let skySquareCard = null;
+
+async function initializeSkySquareCard() {
+  if (!window.Square) {
+    throw new Error("Square SDKを読み込めませんでした。");
+  }
+
+  const payments = window.Square.payments(
+    SQUARE_APPLICATION_ID,
+    SQUARE_LOCATION_ID
+  );
+
+  skySquareCard = await payments.card();
+  await skySquareCard.attach("#card-container");
+}
+
+initializeSkySquareCard().catch(function(error) {
+  document.getElementById("cardMessage").textContent =
+    "カード入力画面を読み込めませんでした。";
+  console.error(error);
+});
 main();
 </script>
